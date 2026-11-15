@@ -192,12 +192,19 @@ public abstract class Class584 implements Interface66, Runnable, FocusListener, 
 		method6894((byte) -37);
 		method6902(-674817665);
 		Class380.aClass570_4594 = Class134_Sub1.method9972((byte) -46);
+		final boolean traceFrames = FrameTrace830.enabled();
 		while (5280647269957790405L * aLong7766 == 0L || (Class69.method1067(-1981812778) < 5280647269957790405L * aLong7766)) {
+			long traceStart = traceFrames ? System.nanoTime() : 0L;
 			anInt7749 = Class380.aClass570_4594.method6772(6416999803781759981L * aLong7763) * 1439532117;
+			long tracePaced = traceFrames ? System.nanoTime() : 0L;
 			for (int i_10_ = 0; i_10_ < 600529149 * anInt7749; i_10_++)
 				method6918(237359724);
+			long traceSimulated = traceFrames ? System.nanoTime() : 0L;
 			method6938(975318679);
+			long traceDrawn = traceFrames ? System.nanoTime() : 0L;
 			Class640.method7590(aCanvas7745, (byte) 16);
+			if (traceFrames) FrameTrace830.sample(traceStart, tracePaced,
+					traceSimulated, traceDrawn, System.nanoTime());
 		}
 	}
 
@@ -207,6 +214,7 @@ public abstract class Class584 implements Interface66, Runnable, FocusListener, 
 				return;
 			aBool7767 = true;
 		}
+		FrameTrace830.finish();
 		try {
 			method6905(925663759);
 		} catch (Exception exception) {
