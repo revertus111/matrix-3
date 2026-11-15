@@ -1,0 +1,6 @@
+2026-11-15 — Opt-in reference-client frame trace
+Changed: New Java 8 FrameTrace830 with an 8192-frame fixed ring; Class584 samples the existing pacing, tick, render (including GPU presentation), and canvas stages; RUN-830-TRACE.bat starts the normal Gradle client with trace enabled. Output: Client/.cache/profiles/rs830-frame-last.csv, written on client cleanup.
+Why: Capture the true reference 830 frame loop without replacing, retuning, or introducing another renderer. Off by default; no per-frame I/O. The sample is a CPU wall-time trace, not a GPU timestamp query. render_including_present_ns cannot disambiguate render work from a buffer swap.
+Actually verified: Source owner and exact instrumentation seam inspected on main; file writes committed to GitHub. NOT COMPILED / RUNTIME VERIFICATION PENDING: Java 8/Gradle build and Windows native OpenGL run not executed.
+How to test: From Client, run RUN-830-TRACE.bat, use the actual client, then exit normally and inspect .cache/profiles/rs830-frame-last.csv. Compare against AI Slop only at equivalent display/cap settings.
+Risk: Enabling may add slight nanosecond sampling overhead; an abnormal process kill can prevent cleanup CSV.
