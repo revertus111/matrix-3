@@ -1,3 +1,10 @@
+2026-11-15 — Windows reference-client UTF-8 compiler corrective
+User runtime log: the Java 11 / Gradle 8.7 :compileJava stage reported three "unmappable character (0x8F) for encoding windows-1252" diagnostics for existing Unicode UI bullet symbols. The source files fetched from current main contain Unicode "●", so the compiler default Windows-1252 does not decode those UTF-8 sources correctly.
+Changed: Client/build.gradle sets tasks.withType(JavaCompile).options.encoding = 'UTF-8'; no renderer, network, cache, protocol, model, or runtime code changed.
+Actually verified: Read exact current source and build.gradle; verified-static mechanism and committed focused Gradle encoding change. NOT COMPILED / RUNTIME VERIFICATION PENDING: Windows Java11 build and client/server game connection not run here.
+How to test: Bridge controller fast-forward updates the local Matrix3 checkout if this encoding setting is absent; run Mashup RUN-830-BRIDGE.bat and check Matrix3 compile and client load.
+Risk: Other source files saved with non-UTF-8 bytes may require separate source correction; this change does not fix missing server or JS5 communication by itself.
+
 2026-11-15 — Opt-in reference-client frame trace
 Changed: New Java 8 FrameTrace830 with an 8192-frame fixed ring; Class584 samples the existing pacing, tick, render (including GPU presentation), and canvas stages; RUN-830-TRACE.bat starts the normal Gradle client with trace enabled. Output: Client/.cache/profiles/rs830-frame-last.csv, written on client cleanup.
 Why: Capture the true reference 830 frame loop without replacing, retuning, or introducing another renderer. Off by default; no per-frame I/O. The sample is a CPU wall-time trace, not a GPU timestamp query. render_including_present_ns cannot disambiguate render work from a buffer swap.
