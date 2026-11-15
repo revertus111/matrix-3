@@ -22,6 +22,12 @@ jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
+// This client source tree is UTF-8. On Windows/JDK 11, the platform
+// default windows-1252 cannot decode some existing Unicode UI markers.
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
 tasks.withType(JavaExec) {
     workingDir = project.rootDir
     jvmArgs = ['-Xms128m', '-Xmx800m', '-Xss2m', '-Dsun.java2d.noddraw=true', '-XX:CompileThreshold=10000']
