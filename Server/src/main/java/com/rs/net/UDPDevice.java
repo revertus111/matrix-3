@@ -37,6 +37,7 @@ public class UDPDevice {
 	 * Contains our socket.
 	 */
 	private DatagramSocket socket;
+	private volatile boolean running;
 	/**
 	 * Contains io read thread.
 	 */
@@ -60,13 +61,14 @@ public class UDPDevice {
 		if (socket != null)
 			throw new RuntimeException("Already bound.");
 		socket = new DatagramSocket(addr);
+		running = true;
 
 		ioReadThread = new Thread("udpdeviceread-" + hashCode()) {
 			@Override
 			public void run() {
 				try {
 					byte[] personalBuffer = new byte[65535];
-					while (true) {
+					while (running) {
 						int space = 0;
 						synchronized (ioReadLock) {
 							space = readBuffer.length - readBufferLength;
@@ -89,7 +91,8 @@ public class UDPDevice {
 						//catch (InterruptedException i) { }
 					}
 				} catch (IOException e) {
-					Logger.handle(e);
+					if (running)
+						Logger.handle(e);
 				}
 			}
 		};
@@ -100,7 +103,7 @@ public class UDPDevice {
 			public void run() {
 				try {
 					DatagramPacket[] personalBuffer = new DatagramPacket[writeBuffer.length];
-					while (true) {
+					while (running) {
 						int length = 0;
 						synchronized (ioWriteLock) {
 							length = writeBufferLength;
@@ -120,7 +123,8 @@ public class UDPDevice {
 						}
 					}
 				} catch (IOException e) {
-					Logger.handle(e);
+					if (running)
+						Logger.handle(e);
 				}
 			}
 		};
@@ -130,29 +134,36 @@ public class UDPDevice {
 	/**
 	 * Halt's all operations.
 	 */
-	@SuppressWarnings("deprecation")
 	public void unbind() {
-		try {
-			if (ioReadThread != null) {
-				ioReadThread.stop();
-				ioReadThread = null;
-			}
-			if (ioWriteThread != null) {
-				ioWriteThread.stop();
-				ioWriteThread = null;
-			}
-			if (socket != null) {
-				socket.close();
-				socket = null;
-			}
-			synchronized (ioReadLock) {
-				readBufferLength = 0;
-			}
-			synchronized (ioWriteLock) {
-				writeBufferLength = 0;
-			}
-		} catch (Throwable t) {
+		running = false;
+		// Closing the socket wakes the blocking receiver; interrupt the sleeping writer.
+		if (socket != null)
+			socket.close();
+		stopWorker(ioReadThread);
+		stopWorker(ioWriteThread);
+		ioReadThread = null;
+		ioWriteThread = null;
+		socket = null;
+		synchronized (ioReadLock) {
+			readBufferLength = 0;
 		}
+		synchronized (ioWriteLock) {
+			writeBufferLength = 0;
+		}
+	}
+
+	private static void stopWorker(Thread worker) {
+		if (worker == null)
+			return;
+		worker.interrupt();
+		try {
+			worker.join(3000);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("UDP worker shutdown interrupted", e);
+		}
+		if (worker.isAlive())
+			throw new IllegalStateException("UDP worker did not stop");
 	}
 
 	/**
@@ -208,6 +219,8 @@ public class UDPDevice {
 	 */
 	public void write(DatagramPacket packet) {
 		synchronized (ioWriteLock) {
+			if (!running)
+				return;
 			int capacity = writeBuffer.length - writeBufferLength;
 			if (capacity < 1)
 				return; // drop packets, no capacity
