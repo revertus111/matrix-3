@@ -7,3 +7,10 @@
 - Existing Wilderness behavior already retained inventory/equipment because its sendItemsOnDeath call is disabled; this patch does not redesign Wilderness combat or future Hardcore drops.
 - Backpack storage remains independent player-owned persistent state and is unchanged by this patch.
 - Future Hardcore mode should branch DeathPolicy once an explicit player game-mode state exists instead of duplicating death rules in controllers.
+
+2026-12-26 — Private SlopScape beta ordinary safe-hub respawn candidate
+Claim: Dot; base main 3f66a4f0642db9bb3d77045a35d9bbe1e44a0605, isolated branch only. Owner approved safe main-game deaths and separate game-mode death rules, with ordinary hub shortcut for beta.
+Default unchanged. Enable candidate only for an isolated test via -Dslopscape.beta.safeHubRespawn=true. Player.sendDeath captures eligibility before controller dispatch, honors the original controller sendDeath return, and revalidates at loop 3. Gate requires dead, unfinished, no controller, no PvP, non-dynamic, outside Wilderness, retained-items policy. If ineligible, original DeathEvent remains. No changes to Wilderness/controller/item-drop logic.
+Eligible death gives existing XP, resets player, selects closest existing DeathEvent.HUBS entry from the death tile, clears death animation, refreshes existing inventory/equipment, and keeps normal death music and lock timing. No item removal, creation, or transfer. Future unsafe modes need actual mode state and retention rules; do not infer them from this patch. Existing Wilderness controller has its own behavior, including a commented item-loss call; no assertion of unsafe-death support.
+Verification: Java language parse Player.java and DeathPolicy.java PASS; compiled actual DeathPolicy.java against minimal API stubs with Java source/target 8, 128 combinations (1 admitted), null and property default = 130 PASS. Stub test is not full server compilation or runtime. Windows fixture/live death, persistence and controller exclusions remain pending. No main merge, deployment or public access.
+Runtime code commit db4b1faaff135878998293c1077fe0a9e4a8f9ac.
