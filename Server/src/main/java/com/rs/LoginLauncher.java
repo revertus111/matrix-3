@@ -46,15 +46,18 @@ public class LoginLauncher {
 			System.exit(1);
 			return;
 		}
-		Logger.log("Launcher", "Initing Website Channels Manager...");
-		try {
-			//if (Settings.HOSTED)
-			WebsiteChannelsManager.init();
-		} catch (Throwable e) {
-			Logger.handle(e);
-			Logger.log("Launcher", "Failed initing Website Channels Manager. Shutting down...");
-			System.exit(1);
-			return;
+		if (!com.rs.login.PrivateBetaConfig.enabled()) {
+			Logger.log("Launcher", "Initing Website Channels Manager...");
+			try {
+				WebsiteChannelsManager.init();
+			} catch (Throwable e) {
+				Logger.handle(e);
+				Logger.log("Launcher", "Failed initing Website Channels Manager. Shutting down...");
+				System.exit(1);
+				return;
+			}
+		} else {
+			Logger.log("Launcher", "Private beta: website channel disabled.");
 		}
 
 		Logger.log("Launcher", "Login server took " + (Utils.currentTimeMillis() - currentTime) + " milli seconds to launch.");
