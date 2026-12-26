@@ -5,6 +5,9 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Calendar;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import com.rs.Settings;
 
@@ -17,14 +20,16 @@ public final class Logger {
 		try {
 			if (!Settings.DEBUG) {
 				Calendar c = Calendar.getInstance();
-				globallogs = new BufferedWriter(new FileWriter("data/logs/global/log." + ((c.get(Calendar.MONTH)) + 1) + "." + c.get(Calendar.DATE) + "." + c.get(Calendar.YEAR) + "." + Settings.WORLD_ID + ".txt", true));
+				Path directory = Files.createDirectories(Paths.get("data", "logs", "global"));
+				globallogs = new BufferedWriter(new FileWriter(directory.resolve("log." + ((c.get(Calendar.MONTH)) + 1) + "." + c.get(Calendar.DATE) + "." + c.get(Calendar.YEAR) + "." + Settings.WORLD_ID + ".txt").toFile(), true));
 			}
-		} catch (Throwable e) {
-			Logger.handle(e);
+		} catch (IOException e) {
+			// A release server must not advertise readiness with a null login log.
+			throw new ExceptionInInitializerError(e);
 		}
 	}
 
-	public static void globalLog(String ip, String name, Object o) {
+	public static synchronized void globalLog(String ip, String name, Object o) {
 		try {
 			if (!Settings.DEBUG) {
 				globallogs.write(Thread.currentThread().getName() + ", " + "[" + Utils.currentTime("hh:mm:ss z") + "]" + "" + name + " - " + ip + " [ " + o + " ]");
