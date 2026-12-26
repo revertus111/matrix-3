@@ -22,6 +22,7 @@ public class LoginClientChannelManager {
 	 * Our manager thread.
 	 */
 	private static Thread boss;
+	private static volatile boolean running;
 	/**
 	 * Contains queue lock object.
 	 */
@@ -61,10 +62,11 @@ public class LoginClientChannelManager {
 				LoginClientChannelManager.run();
 			}
 		};
-		boss.start();
 		device.bind(com.rs.login.PrivateBetaConfig.enabled()
 				? new InetSocketAddress(Settings.LOGIN_CLIENT_ADDRESS_BASE.getAddress(), Settings.LOGIN_CLIENT_ADDRESS_BASE.getPort() + Settings.WORLD_ID)
 				: new InetSocketAddress(Settings.LOGIN_CLIENT_ADDRESS_BASE.getPort() + Settings.WORLD_ID));
+		running = true;
+		boss.start();
 	}
 
 	public static void awaitQueue() {
@@ -80,15 +82,23 @@ public class LoginClientChannelManager {
 		}
 	}
 
-	@SuppressWarnings("deprecation")
 	public static void shutdown() {
-		try {
-			boss.stop();
-		} catch (Throwable t) {
+		running = false;
+		Thread current = boss;
+		if (current != null) {
+			current.interrupt();
+			try {
+				current.join(3000);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new IllegalStateException("Login channel shutdown interrupted", e);
+			}
+			if (current.isAlive())
+				throw new IllegalStateException("Login channel worker did not stop");
 		}
 		boss = null;
-		device.unbind();
-		device = null;
+		if (device != null)
+			device.unbind();
 	}
 
 	/**
@@ -111,7 +121,7 @@ public class LoginClientChannelManager {
 	 * Run method for boss network thread.
 	 */
 	private static void run() {
-		while (true) {
+		while (running) {
 			try {
 				if ((Utils.currentTimeMillis() - lastSync) > 50L) {
 					lastSync = Utils.currentTimeMillis();
@@ -123,11 +133,9 @@ public class LoginClientChannelManager {
 					Thread.sleep(20);
 				} catch (InterruptedException e) {
 				}
-			} catch (ThreadDeath death) {
-				// we are getting killed by shutdown()
-				throw death;
 			} catch (Throwable t) {
-				Logger.handle(t);
+				if (running)
+					Logger.handle(t);
 			}
 		}
 	}
