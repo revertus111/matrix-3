@@ -62,7 +62,9 @@ public class LoginClientChannelManager {
 			}
 		};
 		boss.start();
-		device.bind(new InetSocketAddress(Settings.LOGIN_CLIENT_ADDRESS_BASE.getPort() + Settings.WORLD_ID));
+		device.bind(com.rs.login.PrivateBetaConfig.enabled()
+				? new InetSocketAddress(Settings.LOGIN_CLIENT_ADDRESS_BASE.getAddress(), Settings.LOGIN_CLIENT_ADDRESS_BASE.getPort() + Settings.WORLD_ID)
+				: new InetSocketAddress(Settings.LOGIN_CLIENT_ADDRESS_BASE.getPort() + Settings.WORLD_ID));
 	}
 
 	public static void awaitQueue() {
