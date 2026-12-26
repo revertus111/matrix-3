@@ -16,6 +16,10 @@ import com.rs.net.encoders.LoginChannelsPacketEncoder;
 public class ForumAuthManager {
 
 	public static void registerAuth(final Account account, final String username, final String password) {
+		if (PrivateBetaConfig.enabled()) {
+			LoginServerChannelManager.sendUnreliablePacket(account.getWorld(), LoginChannelsPacketEncoder.encodePlayerGameMessage(account.getUsername(), "Forum account linking is disabled in the private beta.").getBuffer());
+			return;
+		}
 		if (!Settings.HOSTED) {
 			LoginServerChannelManager.sendUnreliablePacket(account.getWorld(), LoginChannelsPacketEncoder.encodePlayerGameMessage(account.getUsername(), "Can't auth \"" + username + "\" \"" + password + "\", running in local mode.").getBuffer());
 			return;
