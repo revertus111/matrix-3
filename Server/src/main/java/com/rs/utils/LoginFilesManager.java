@@ -37,7 +37,9 @@ public class LoginFilesManager {
 
 	public static synchronized void init() {
 		try {
-			if (Settings.HOSTED)
+			if (com.rs.login.PrivateBetaConfig.enabled())
+				filesystem = com.rs.login.PrivateBetaStores.openAccounts();
+			else if (Settings.HOSTED)
 				filesystem = MiniFS.open(Settings.LOGIN_DATA_PATH);
 			else {
 				if (new File(Settings.LOGIN_DATA_PATH + "_" + System.getProperty("user.name") + ".data").exists()) {
