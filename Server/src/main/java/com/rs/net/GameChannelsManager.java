@@ -37,7 +37,7 @@ public final class GameChannelsManager extends SimpleChannelHandler {
 		bootstrap.setOption("child.sendBufferSize", Settings.WRITE_BUFFER_SIZE);
 		bootstrap.setOption("child.receiveBufferSize", Settings.READ_BUFFER_SIZE);
 		
-		bootstrap.bind(new InetSocketAddress(Settings.GAME_ADDRESS_BASE.getAddress(), Settings.GAME_ADDRESS_BASE.getPort() + Settings.WORLD_ID));
+		bootstrap.bind(new InetSocketAddress(com.rs.login.PrivateBetaConfig.gameBind(Settings.GAME_ADDRESS_BASE.getAddress()), Settings.GAME_ADDRESS_BASE.getPort() + Settings.WORLD_ID));
 	}
 
 	public static final void shutdown() {
@@ -60,6 +60,14 @@ public final class GameChannelsManager extends SimpleChannelHandler {
 
 	@Override
 	public void channelConnected(ChannelHandlerContext ctx, ChannelStateEvent e) {
+		if (com.rs.login.PrivateBetaConfig.enabled()) {
+			java.net.SocketAddress remote = e.getChannel().getRemoteAddress();
+			if (!(remote instanceof InetSocketAddress) || ((InetSocketAddress) remote).getAddress() == null
+					|| !com.rs.login.PrivateBetaConfig.privatePeer(((InetSocketAddress) remote).getAddress().getHostAddress())) {
+				e.getChannel().close();
+				return;
+			}
+		}
 		ctx.setAttachment(new Session(e.getChannel()));
 	}
 	
