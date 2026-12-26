@@ -1,0 +1,6 @@
+[PASS] Config helper 252 checks, Java 8 source/target and 8 Java files parsed.
+[PASS] Actual matched fixture standalone Windows overlay compile; full SlopScape foundationBuild 23 tasks.
+[PASS] Actual process-owned socket census on loopback; no website listener.
+[PASS] Actual invite acceptance/rejection, new account ordinary0, two peers, wrong existing password, correct reconnect and logout, 16 assertions; temporary files closed/deleted.
+[PENDING] Actual private interface + authenticated peer device, firewall/ACL owner checks, legacy master-password attempt on disposable account (never output secret), pre-existing dev-admin account downgrade live, rate limiter saturation/expiry, invite revoke/restart and existing password lifecycle; no public network tests.
+[PENDING] Durable separate beta account/data store, backup and restore, long soak and final combined private deployment approval. 
