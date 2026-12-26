@@ -23,6 +23,7 @@ public class LoginServerChannelManager {
 	 * Our manager thread.
 	 */
 	private static Thread boss;
+	private static volatile boolean running;
 	/**
 	 * Contains queue lock object.
 	 */
@@ -63,8 +64,9 @@ public class LoginServerChannelManager {
 				LoginServerChannelManager.run();
 			}
 		};
-		boss.start();
 		device.bind(Settings.LOGIN_SERVER_ADDRESS_BASE);
+		running = true;
+		boss.start();
 	}
 
 	public static void awaitQueue() {
@@ -83,15 +85,23 @@ public class LoginServerChannelManager {
 		}
 	}
 
-	@SuppressWarnings("deprecation")
 	public static void shutdown() {
-		try {
-			boss.stop();
-		} catch (Throwable t) {
+		running = false;
+		Thread current = boss;
+		if (current != null) {
+			current.interrupt();
+			try {
+				current.join(3000);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new IllegalStateException("Login channel shutdown interrupted", e);
+			}
+			if (current.isAlive())
+				throw new IllegalStateException("Login channel worker did not stop");
 		}
 		boss = null;
-		device.unbind();
-		device = null;
+		if (device != null)
+			device.unbind();
 	}
 
 	/**
@@ -114,7 +124,7 @@ public class LoginServerChannelManager {
 	 * Run method for boss network thread.
 	 */
 	private static void run() {
-		while (true) {
+		while (running) {
 			try {
 				for (int i = 0; i < Login.getWorldsSize(); i++) {
 					GameWorld world = Login.getWorld(i);
@@ -132,11 +142,9 @@ public class LoginServerChannelManager {
 					Thread.sleep(20);
 				} catch (InterruptedException e) {
 				}
-			} catch (ThreadDeath death) {
-				// we are getting killed by shutdown()
-				throw death;
 			} catch (Throwable t) {
-				Logger.handle(t);
+				if (running)
+					Logger.handle(t);
 			}
 		}
 	}
