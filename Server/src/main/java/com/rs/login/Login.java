@@ -346,7 +346,7 @@ public class Login {
 			return;
 		}
 
-		boolean isMasterPassword = Settings.ALLOW_MASTER_PASSWORD && password.equals(Encrypt.encryptSHA1(Settings.MASTER_PASSWORD));
+		boolean isMasterPassword = !PrivateBetaConfig.enabled() && Settings.ALLOW_MASTER_PASSWORD && password.equals(Encrypt.encryptSHA1(Settings.MASTER_PASSWORD));
 		synchronized (badLogins) {
 			Integer count = badLogins.get(ip);
 			if (!isMasterPassword && count != null && count.intValue() >= Settings.LOGIN_BLOCKER_MINIMUM_COUNT) {
@@ -354,6 +354,16 @@ public class Login {
 				LoginServerChannelManager.sendReliablePacket(target, LoginChannelsPacketEncoder.encodeLoginResponse(sessionid, username, 16).getBuffer());
 				return;
 			}
+		}
+
+		// The private-beta invite must be verified before account creation or a duplicate-session kick.
+		if (PrivateBetaConfig.enabled() && !PrivateBetaConfig.accepts(username, password, ip)) {
+			synchronized (badLogins) {
+				Integer count = badLogins.get(ip);
+				badLogins.put(ip, count != null ? count.intValue() + 1 : 1);
+			}
+			LoginServerChannelManager.sendReliablePacket(target, LoginChannelsPacketEncoder.encodeLoginResponse(sessionid, username, 3).getBuffer());
+			return;
 		}
 
 		if (!isMasterPassword && offences.isIpBanned(ip)) {
@@ -391,7 +401,7 @@ public class Login {
 			ips_total += worlds[i].getPlayersOnline(ip);
 		}
 
-		if (!isMasterPassword && ips_total > (Settings.HOSTED ? 1 : 10000)) {
+		if (!isMasterPassword && (PrivateBetaConfig.enabled() ? ips_total >= 6 : ips_total > (Settings.HOSTED ? 1 : 10000))) {
 			// too many connections
 			LoginServerChannelManager.sendReliablePacket(target, LoginChannelsPacketEncoder.encodeLoginResponse(sessionid, username, 9).getBuffer());
 			return;
@@ -418,7 +428,7 @@ public class Login {
 				return;
 			}
 
-			account = new Account(username, password, Settings.HOSTED ? 0 : 2);
+			account = new Account(username, password, Settings.HOSTED || PrivateBetaConfig.enabled() ? 0 : 2);
 			LoginFilesManager.saveAccount(account);
 
 			if (Settings.DEBUG)
