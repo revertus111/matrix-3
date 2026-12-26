@@ -25,6 +25,11 @@ public final class Settings {
 	public static WorldInformation[] WORLDS_INFORMATION;
 	
 	public static void init() throws UnknownHostException {
+		com.rs.login.PrivateBetaConfig.initialize(HOSTED, SPAWN_WORLD, CX_HAMMERSHIELD_ENABLED, WORLD_ID);
+		if (com.rs.login.PrivateBetaConfig.enabled()) {
+			ALLOW_MASTER_PASSWORD = false;
+			NONHOSTED_SHARING = false;
+		}
 
 
 		LOGIN_SERVER_ADDRESS_BASE = new InetSocketAddress(Settings.HOSTED ? "76.2.63.181" : "127.0.0.1", 7777);
