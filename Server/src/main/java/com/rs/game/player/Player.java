@@ -47,6 +47,7 @@ import com.rs.game.npc.others.GraveStone;
 import com.rs.game.npc.others.MirrorBackSpider;
 import com.rs.game.npc.others.Pet;
 import com.rs.game.player.actions.PlayerCombatNew;
+import com.rs.game.player.content.DeathPolicy;
 import com.rs.game.player.content.Combat;
 import com.rs.game.player.content.FriendsChat;
 import com.rs.game.player.content.Highscores;
@@ -1829,6 +1830,8 @@ public class Player extends Entity {
 	    }
 	}
 	setNextAnimation(new Animation(-1));
+	// Capture eligibility before a controller may change during its death callback.
+	final boolean safeHubRespawn = DeathPolicy.canUseBetaSafeHub(this);
 	if (!controlerManager.sendDeath())
 	    return;
 	lock(8);
@@ -1846,7 +1849,23 @@ public class Player extends Entity {
 		} else if (loop == 1) {
 		    getPackets().sendGameMessage("Oh dear, you have died.");
 		} else if (loop == 3) {
-		    controlerManager.startControler("DeathEvent", deathTile, hasSkull());
+		    if (safeHubRespawn && (hasFinished() || !isDead())) {
+			stop();
+			return;
+		    }
+		    if (safeHubRespawn && DeathPolicy.canUseBetaSafeHub(Player.this)) {
+			// Same reset and XP semantics as DeathEvent.loadRoom; no item transfer.
+			WorldTile hub = new WorldTile(DeathEvent.HUBS[DeathEvent.getCurrentHub(deathTile)]);
+			giveXP();
+			reset();
+			setNextWorldTile(hub);
+			setNextAnimation(new Animation(-1));
+			getInventory().refresh();
+			getEquipment().refresh(null);
+			getPackets().sendGameMessage("You keep your inventory and equipment when you die in the main game.");
+		    } else {
+			controlerManager.startControler("DeathEvent", deathTile, hasSkull());
+		    }
 		} else if (loop == 4) {
 		    getMusicsManager().playMusicEffect(MusicsManager.DEATH_MUSIC_EFFECT);
 		    stop();
