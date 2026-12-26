@@ -32,7 +32,9 @@ public class SerializableFilesManager {
 
 	public static synchronized void init() {
 		try {
-			if (Settings.HOSTED)
+			if (com.rs.login.PrivateBetaConfig.enabled())
+				filesystem = com.rs.login.PrivateBetaStores.openWorld();
+			else if (Settings.HOSTED)
 				filesystem = MiniFS.open(Settings.DATA_PATH + Settings.WORLD_ID);
 			else {
 				if (new File(Settings.DATA_PATH + "_" + System.getProperty("user.name") + ".data").exists()) {
