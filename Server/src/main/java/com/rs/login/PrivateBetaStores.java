@@ -23,6 +23,7 @@ public final class PrivateBetaStores {
     private static final List<String> DATA_FILES = Arrays.asList(ACCOUNTS + ".data", WORLD + ".data");
     private static final String MANIFEST = "private-beta-sha256.txt";
     private static final String LOCK = ".private-beta.lock";
+    private static final String STOP = ".private-beta-stop";
     private static Path root;
     // Kept for the whole process lifetime, including the embedded login core.
     private static Lease lifetimeLease;
@@ -38,6 +39,8 @@ public final class PrivateBetaStores {
         try {
             Path dir = existingDirectory(System.getProperty("slopscape.beta.stores", ""));
             lease = acquire(dir);
+            if (Files.exists(dir.resolve(STOP), LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Stale private beta stop request; verify server is stopped before clearing it");
             boolean accounts = Files.exists(dir.resolve(DATA_FILES.get(0)), LinkOption.NOFOLLOW_LINKS);
             boolean world = Files.exists(dir.resolve(DATA_FILES.get(1)), LinkOption.NOFOLLOW_LINKS);
             boolean create = Boolean.getBoolean("slopscape.beta.createStores");
@@ -175,8 +178,42 @@ public final class PrivateBetaStores {
             throw new IOException("Private beta store copy failed checksum verification");
     }
 
+    /** Polled by the existing game shutdown loop; no remote/admin listener. */
+    public static boolean consumeStopRequest() {
+        Path stop = current().resolve(STOP);
+        try {
+            return Files.isRegularFile(stop, LinkOption.NOFOLLOW_LINKS) && Files.size(stop) == 0
+                    && Files.deleteIfExists(stop);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static void requestStop(Path dir) throws IOException {
+        requirePair(dir);
+        Path lockFile = dir.resolve(LOCK);
+        if (!Files.isRegularFile(lockFile, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Private beta server lock missing");
+        // Probe the exact lock; a stopped server must not receive a stale marker.
+        boolean running;
+        try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+            FileLock lock = channel.tryLock();
+            running = lock == null;
+            if (lock != null)
+                lock.release();
+        }
+        if (!running)
+            throw new IOException("Private beta server is not running");
+        Files.createFile(dir.resolve(STOP));
+        System.out.println("PRIVATE_BETA_GRACEFUL_STOP_REQUESTED");
+    }
+
     /** Offline operator CLI. Backups contain private account data; never distribute. */
     public static void main(String[] args) throws Exception {
+        if (args.length == 2 && args[0].equals("request-stop")) {
+            requestStop(existingDirectory(args[1]));
+            return;
+        }
         if (args.length != 3 || !(args[0].equals("snapshot") || args[0].equals("restore")))
             throw new IllegalArgumentException("Usage: snapshot|restore <absolute source directory> <new absolute destination directory>");
         Path source = existingDirectory(args[1]);
