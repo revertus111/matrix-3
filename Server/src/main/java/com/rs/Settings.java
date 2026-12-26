@@ -27,6 +27,7 @@ public final class Settings {
 	public static void init() throws UnknownHostException {
 		com.rs.login.PrivateBetaConfig.initialize(HOSTED, SPAWN_WORLD, CX_HAMMERSHIELD_ENABLED, WORLD_ID);
 		if (com.rs.login.PrivateBetaConfig.enabled()) {
+			com.rs.login.PrivateBetaStores.initialize();
 			ALLOW_MASTER_PASSWORD = false;
 			NONHOSTED_SHARING = false;
 		}
