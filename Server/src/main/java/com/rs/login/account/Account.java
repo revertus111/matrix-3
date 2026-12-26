@@ -8,6 +8,7 @@ import java.util.Map;
 
 import com.rs.Settings;
 import com.rs.login.ForumAuthManager;
+import com.rs.login.PrivateBetaConfig;
 import com.rs.login.FriendsChat;
 import com.rs.login.GameWorld;
 import com.rs.net.LoginProtocol;
@@ -156,7 +157,9 @@ public class Account implements Serializable {
 		this.masterLogin = master;
 		this.ip = ip;
 
-		if (!Settings.HOSTED && !master)
+		if (PrivateBetaConfig.enabled())
+			setRights(0);
+		else if (!Settings.HOSTED && !master)
 			setRights(2);
 
 		if (!ipList.contains(ip))
@@ -230,6 +233,8 @@ public class Account implements Serializable {
 	}
 
 	public boolean hasRank(int rankid) {
+		if (PrivateBetaConfig.enabled())
+			return false;
 		if (rankid < 0 || rankid >= ranks.length)
 			return false;
 		return ranks[rankid];
@@ -242,7 +247,7 @@ public class Account implements Serializable {
 	}
 
 	public void setRights(int rights) {
-		this.rights = !Settings.HOSTED && !masterLogin && rights < 2 ? 2 : rights;
+		this.rights = PrivateBetaConfig.enabled() ? 0 : !Settings.HOSTED && !masterLogin && rights < 2 ? 2 : rights;
 	}
 
 	public int getMessageIcon() {
@@ -369,7 +374,7 @@ public class Account implements Serializable {
 	}
 
 	public int getRights() {
-		return rights;
+		return PrivateBetaConfig.enabled() ? 0 : rights;
 	}
 
 	public String getDisplayName() {
