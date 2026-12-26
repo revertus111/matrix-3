@@ -4,3 +4,7 @@
 [PASS] Actual invite acceptance/rejection, new account ordinary0, two peers, wrong existing password, correct reconnect and logout, 16 assertions; temporary files closed/deleted.
 [PENDING] Actual private interface + authenticated peer device, firewall/ACL owner checks, legacy master-password attempt on disposable account (never output secret), pre-existing dev-admin account downgrade live, rate limiter saturation/expiry, invite revoke/restart and existing password lifecycle; no public network tests.
 [PENDING] Durable separate beta account/data store, backup and restore, long soak and final combined private deployment approval. 
+
+[PASS] Fresh dedicated MiniFS pair, no developer-data fallback; live file-lock exclusion, snapshot SHA256, tampered restore and existing destination denied, actual restored sentinel content.
+[PASS] Actual isolated player account and nonempty equipment/inventory at non-default tile, clean logout, local graceful stop, byte-exact paired storage snapshot and new-directory restore, real login from restored data with identical items/location, logout and second graceful stop; rerun after cooperative UDP fix both server logs zero exceptions.
+[PENDING] New-account first movement smoke (first backup fixture harness attempted movement too early/unknown cause and was blocked; position seeded independently for backup proof), real private interface, full soak, static data/config recovery and owner acceptance.
