@@ -1,0 +1,6 @@
+Safe hub test list — run on disposable local test server/profile only.
+[PASS, source/stub] Property absent or false preserves route; gate matrix 128 combinations plus null and default.
+[PASS, source parse] Player.java and DeathPolicy.java Java syntax.
+[PENDING, full offline compile] Matched server JDK8-compatible sources and existing dependencies; no downloads or CI.
+[PENDING, live] Fresh disposable account, ordinary non-PvP static region; record exact equipped and inventory slots, XP, HP, region, account save baseline. Trigger lethal ordinary NPC damage without a special controller. Verify death animation, message, existing nearest hub ordinary map update, full HP, reset, normal movement, no DeathEvent/dynamic region and identical item contents. Repeat and verify no duplication; clean logout/relogin and repeat exact slot and hub checks. Verify disconnect during death and reconnect recovery.
+[PENDING, negative live] Flag off unchanged DeathEvent; controller-owned and Wilderness deaths follow their previous paths, no safe-hub shortcut. No unsafe-mode policy changes without separate owner-approved rules. Never do this on real/shared profiles; no public port.
