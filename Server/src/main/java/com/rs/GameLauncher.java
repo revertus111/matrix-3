@@ -199,6 +199,11 @@ public class GameLauncher {
 		// console.start();
 
 		while (!shutdown) {
+			if (com.rs.login.PrivateBetaConfig.enabled() && com.rs.login.PrivateBetaStores.consumeStopRequest()) {
+				Logger.log("Launcher", "Private beta: local operator requested graceful shutdown.");
+				initShutdown();
+				break;
+			}
 			try {
 				Thread.sleep(1000);
 			} catch (Throwable t) {
